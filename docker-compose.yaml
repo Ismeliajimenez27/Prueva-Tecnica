@@ -1,0 +1,39 @@
+services:
+  oracle:
+    image: gvenzl/oracle-xe
+    container_name: oracle-xe
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: pwd123
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./init:/container-entrypoint-initdb.d
+    networks:
+      - crm-net
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: crm-api
+    ports:
+      - "8080:8080"
+    environment:
+      # Connection info to reach Oracle through the Docker network
+      ORACLE_DSN: oracle:1521/XEPDB1
+      ORACLE_USER: CRM
+      ORACLE_PASSWORD: crm123
+    depends_on:
+      - oracle
+    networks:
+      - crm-net
+    restart: unless-stopped
+
+volumes:
+  oracle-data:
+
+networks:
+  crm-net:
+    driver: bridge
